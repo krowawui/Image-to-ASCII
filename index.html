@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Image to ASCII Converter</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --surface-color: #1e1e1e;
+            --border-color: #333;
+            --primary-color: #bb86fc;
+            --primary-hover: #9965f4;
+            --text-color: #e0e0e0;
+            --text-muted: #a0a0a0;
+            --input-bg: #2c2c2c;
+            --font-mono: 'Courier New', Courier, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            background-color: var(--surface-color);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 60px;
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        h1 span {
+            color: var(--primary-color);
+        }
+
+        main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            height: calc(100vh - 60px);
+        }
+
+        aside {
+            width: 320px;
+            background-color: var(--surface-color);
+            border-right: 1px solid var(--border-color);
+            padding: 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-drop-zone {
+            border: 2px dashed var(--border-color);
+            border-radius: 8px;
+            padding: 2rem 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background-color: var(--input-bg);
+            color: var(--text-muted);
+        }
+
+        .file-drop-zone:hover, .file-drop-zone.drag-over {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            background-color: rgba(187, 134, 252, 0.05);
+        }
+
+        select, input[type="number"] {
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            padding: 0.6rem;
+            border-radius: 4px;
+            width: 100%;
+            font-size: 0.9rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--primary-color);
+            cursor: pointer;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: #000;
+            border: none;
+            padding: 0.8rem;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button.secondary {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+        }
+
+        button.secondary:hover {
+            border-color: var(--text-muted);
+            background-color: rgba(255,255,255,0.05);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-group button {
+            flex: 1;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 5px;
+        }
+
+        .preview-container {
+            flex: 1;
+            background-color: #000;
+            overflow: auto;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 2rem;
+        }
+
+        #ascii-output {
+            font-family: var(--font-mono);
+            white-space: pre;
+            line-height: 0.6;
+            font-size: 8px;
+            color: #fff;
+            transform-origin: top left;
+            user-select: text;
+        }
+
+        #ascii-output.light-mode {
+            color: #000;
+            background-color: #fff;
+        }
+
+        .empty-state {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: var(--surface-color);
+            border-left: 4px solid var(--primary-color);
+            padding: 1rem 1.5rem;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease-out;
+            z-index: 100;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            main {
+                flex-direction: column;
+                height: auto;
+                overflow: visible;
+            }
+            aside {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+            }
+            .preview-container {
+                height: 50vh;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><span>ASCII</span> Generator</h1>
+        <div>
+        </div>
+    </header>
+
+    <main>
+        <aside>
+            <div class="control-group">
+                <label>Source Image</label>
+                <div class="file-drop-zone" id="drop-zone">
+                    <p>Click or Drop Image</p>
+                    <input type="file" id="file-input" accept="image/*">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>
+                    Width (Characters)
+                    <span id="width-val">100</span>
+                </label>
+                <input type="range" id="width-range" min="20" max="300" value="100">
+            </div>
+
+            <div class="control-group">
+                <label>Character Set</label>
+                <select id="charset-select">
+                    <option value="standard">Standard (@%#*+=-:. )</option>
+                    <option value="simple">Simple (#. )</option>
+                    <option value="complex">Complex ($@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\|()1{}[]?-_+~<>i!lI;:,"^`'. )</option>
+                    <option value="blocks">Blocks (█▓▒░ )</option>
+                    <option value="binary">Binary (01)</option>
+                    <option value="matrix">Matrix (ｦｱｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <div class="toggle-row">
+                    <label for="invert-check" style="margin-bottom:0">Invert Colors</label>
+                    <input type="checkbox" id="invert-check">
+                </div>
+                <div class="toggle-row">
+                    <label for="color-check" style="margin-bottom:0">Original Colors (Experimental)</label>
+                    <input type="checkbox" id="color-check">
+                </div>
+            </div>
+
+            <div class="btn-group" style="margin-top: auto;">
+                <button class="secondary" id="copy-btn">
+                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/></svg>
+                    Copy
+                </button>
+                <button id="download-btn">
+                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/></svg>
+                    Save
+                </button>
+            </div>
+            <button class="secondary" id="download-img-btn" style="width: 100%">Download as Image (PNG)</button>
+
+        </aside>
+
+        <section class="preview-container" id="preview-area">
+            <div class="empty-state" id="empty-state">
+                <svg width="48" height="48" fill="currentColor" viewBox="0 0 16 16" style="margin-bottom: 1rem; opacity: 0.5;">
+                    <path d="M6.002 5.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/>
+                    <path d="M2.002 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2h-12zm12 1a1 1 0 0 1 1 1v6.5l-3.777-1.947a.5.5 0 0 0-.577.093l-3.71 3.71-2.66-1.772a.5.5 0 0 0-.63.062L1.002 12V3a1 1 0 0 1 1-1h12z"/>
+                </svg>
+                <p>Upload an image to start</p>
+            </div>
+            <pre id="ascii-output"></pre>
+        </section>
+    </main>
+
+    <div class="toast" id="toast">Message</div>
+
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const widthRange = document.getElementById('width-range');
+        const widthVal = document.getElementById('width-val');
+        const charsetSelect = document.getElementById('charset-select');
+        const invertCheck = document.getElementById('invert-check');
+        const colorCheck = document.getElementById('color-check');
+        const asciiOutput = document.getElementById('ascii-output');
+        const emptyState = document.getElementById('empty-state');
+        const copyBtn = document.getElementById('copy-btn');
+        const downloadBtn = document.getElementById('download-btn');
+        const downloadImgBtn = document.getElementById('download-img-btn');
+        const toast = document.getElementById('toast');
+
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+        let currentImage = null;
+        
+        const charsets = {
+            standard: '@%#*+=-:. ',
+            simple: '#. ',
+            complex: '$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,"^`\'. ',
+            blocks: '█▓▒░ ',
+            binary: '01',
+            matrix: 'ｦｱｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ'
+        };
+
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        widthRange.addEventListener('input', (e) => {
+            widthVal.textContent = e.target.value;
+            processImage();
+        });
+
+        charsetSelect.addEventListener('change', processImage);
+        invertCheck.addEventListener('change', processImage);
+        colorCheck.addEventListener('change', processImage);
+
+        copyBtn.addEventListener('click', copyToClipboard);
+        downloadBtn.addEventListener('click', downloadText);
+        downloadImgBtn.addEventListener('click', downloadImage);
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showToast('Please upload a valid image file.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    currentImage = img;
+                    emptyState.classList.add('hidden');
+                    processImage();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function processImage() {
+            if (!currentImage) return;
+
+            const widthSetting = parseInt(widthRange.value);
+            const charset = charsets[charsetSelect.value];
+            const isInverted = invertCheck.checked;
+            const useColor = colorCheck.checked;
+
+            const fontAspectRatio = 0.55; 
+            const aspectRatio = currentImage.height / currentImage.width;
+            const finalHeight = Math.floor(widthSetting * aspectRatio * fontAspectRatio);
+
+            canvas.width = widthSetting;
+            canvas.height = finalHeight;
+            
+            ctx.drawImage(currentImage, 0, 0, widthSetting, finalHeight);
+            
+            const imageData = ctx.getImageData(0, 0, widthSetting, finalHeight);
+            const pixels = imageData.data;
+            
+            let asciiStr = '';
+
+            for (let y = 0; y < finalHeight; y++) {
+                for (let x = 0; x < widthSetting; x++) {
+                    const offset = (y * widthSetting + x) * 4;
+                    const r = pixels[offset];
+                    const g = pixels[offset + 1];
+                    const b = pixels[offset + 2];
+                    const a = pixels[offset + 3];
+
+                    if (a < 128) {
+                        asciiStr += '&nbsp;';
+                        continue;
+                    }
+
+                    const brightness = (0.299 * r + 0.587 * g + 0.114 * b);
+                    
+                    let charIndex = Math.floor((brightness / 255) * (charset.length - 1));
+                    
+                    if (isInverted) {
+                        charIndex = (charset.length - 1) - charIndex;
+                    }
+
+                    const char = charset[charIndex];
+
+                    if (useColor) {
+                        asciiStr += `<span style="color: rgb(${r},${g},${b})">${char}</span>`;
+                    } else {
+                        asciiStr += char;
+                    }
+                }
+                asciiStr += '\n';
+            }
+
+            asciiOutput.innerHTML = asciiStr;
+        }
+
+        function copyToClipboard() {
+            if (!asciiOutput.textContent) return;
+            
+            const textToCopy = asciiOutput.textContent; 
+            
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                showToast('Copied to clipboard!');
+            }).catch(err => {
+                showToast('Failed to copy');
+            });
+        }
+
+        function downloadText() {
+            if (!asciiOutput.textContent) return;
+            const blob = new Blob([asciiOutput.textContent], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ascii-art.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Downloaded .txt file');
+        }
+
+        function downloadImage() {
+            if (!currentImage) return;
+            
+            const outputCanvas = document.createElement('canvas');
+            const oCtx = outputCanvas.getContext('2d');
+            
+            const widthSetting = parseInt(widthRange.value);
+            const fontAspectRatio = 0.55; 
+            const aspectRatio = currentImage.height / currentImage.width;
+            const finalHeight = Math.floor(widthSetting * aspectRatio * fontAspectRatio);
+
+            const fontSize = 10;
+            const charWidth = fontSize * 0.6;
+            
+            outputCanvas.width = widthSetting * charWidth;
+            outputCanvas.height = finalHeight * fontSize; 
+
+            oCtx.fillStyle = invertCheck.checked ? '#ffffff' : '#000000';
+            oCtx.fillRect(0, 0, outputCanvas.width, outputCanvas.height);
+
+            oCtx.font = `${fontSize}px monospace`;
+            oCtx.textBaseline = 'top';
+
+            const lines = asciiOutput.textContent.split('\n');
+            
+            const isColor = colorCheck.checked;
+            
+            oCtx.fillStyle = invertCheck.checked ? '#000000' : '#ffffff';
+
+            lines.forEach((line, i) => {
+                oCtx.fillText(line, 0, i * fontSize);
+            });
+
+            const link = document.createElement('a');
+            link.download = 'ascii-art.png';
+            link.href = outputCanvas.toDataURL();
+            link.click();
+            showToast('Downloaded Image');
+        }
+
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+    </script>
+</body>
+</html>
